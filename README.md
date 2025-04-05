@@ -15,9 +15,11 @@ Displays all favorites in a separate dock.
 * Global Scope Filter.
 
 ## Still needs refinement
-* Menu RMB File system command (Right click) with select/multi-select.
-* Auto-Refresh.
+* ~~Menu RMB File system command (Right click) with select/multi-select.~~
+* ~~Auto-Refresh.~~ 
 * ~~Folder colors.~~
+
+EDIT: The features work but have not been tested in all cases, you make a issue if you have problems.
 
 # Previews
 Youtube: https://youtu.be/b0Bxgp0OIJo
