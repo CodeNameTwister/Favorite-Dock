@@ -1,10 +1,9 @@
 @tool
 extends EditorPlugin
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-#	Script Spliter
 #	https://github.com/CodeNameTwister/Favorite-Dock
 #
-#	Script Spliter addon for godot 4
+#	Favorite-Dock addon for godot 4
 #	author:		"Twister"
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 var dock : Control = null
@@ -14,7 +13,9 @@ func _enter_tree() -> void:
 	dock = packed.instantiate()
 	add_control_to_dock(EditorPlugin.DOCK_SLOT_LEFT_BR, dock)
 
-
+func _save_external_data() -> void:
+	if dock:
+		dock.update()
 
 func _exit_tree() -> void:
 	if dock:

@@ -1,25 +1,24 @@
 @tool
 extends Control
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-#	Script Spliter
 #	https://github.com/CodeNameTwister/Favorite-Dock
 #
-#	Script Spliter addon for godot 4
+#	Favorite-Dock addon for godot 4
 #	author:		"Twister"
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 @export var tree : Tree
 
-var finish_update : bool = true
 var fav_tree : Tree = null
-var _SHA256 : String = ""
+
 var _chk : float = 0.0
 var _col_cache : Dictionary = {}
 var _dbg_path : String = ""
 var _filter_by_global_scope : bool = true
 
-const FAV_FOLDER : String = "res://.godot/editor/favorites"
-const DEFAULT_COLOR : Color = Color(0.608, 0.811, 0.986, 1.0)
+var _hook_item : TreeItem = null
+var _require_update : bool = true
 
+const MAX_TREE : int = 2000
 func clear() -> void:
 	tree.clear()
 
@@ -44,31 +43,9 @@ func _select() -> void:
 					fl = fl.get_slice("/", max(0, fl.get_slice_count("/") - 3))
 					if fl.length() > 2:
 						print("[{0}] Inconsistent file/folder > {1}. refreshing list...".format([fl.capitalize(), path.get_file()]))
-				_def_update()
+				update()
 			return
 		_dbg_path = ""
-
-## Get icon type using path as reference
-func _get_icon(path : String) -> Texture:
-	var base_gui : Control = EditorInterface.get_base_control()
-	var editor : EditorFileSystem = EditorInterface.get_resource_filesystem()
-
-	if path == "":
-		return base_gui.get_theme_icon("Load", "EditorIcons")
-
-	var ticon : StringName = editor.get_file_type(path)
-	var load_icon :  Texture2D = base_gui.get_theme_icon("", "EditorIcons")
-	var default_icon : Texture2D = load_icon
-	load_icon = base_gui.get_theme_icon(ticon, "EditorIcons")
-	if load_icon == default_icon:
-		if path.get_extension() == "":
-			if !path.ends_with("."):
-				load_icon = base_gui.get_theme_icon("Folder", "EditorIcons")
-		elif ticon.ends_with("s"):
-			load_icon = base_gui.get_theme_icon(ticon.trim_suffix("s"), "EditorIcons")
-		if load_icon == default_icon:
-			return base_gui.get_theme_icon("File", "EditorIcons")
-	return load_icon
 
 #region rescue_fav
 func _n(n : Node) -> bool:
@@ -84,15 +61,6 @@ func _n(n : Node) -> bool:
 	for x in n.get_children():
 		if _n(x): return true
 	return false
-
-func _c(i : TreeItem, p : PackedStringArray) -> void:
-	if i == null : return
-	var d : String = str(i.get_metadata(0))
-	if FileAccess.file_exists(d) or DirAccess.dir_exists_absolute(d):
-		p.append(d)
-	var n : TreeItem = i.get_next()
-	if n != null:
-		_c(n, p)
 #endregion
 
 func _exit_tree() -> void:
@@ -107,10 +75,10 @@ func _exit_tree() -> void:
 		dock.folder_moved.disconnect(_moved_callback)
 	if dock.folder_removed.is_connected(_remove_callback):
 		dock.folder_removed.disconnect(_remove_callback)
-	if dock.folder_color_changed.is_connected(_def_update):
-		dock.folder_color_changed.disconnect(_def_update)
-	if fs.filesystem_changed.is_connected(_def_update):
-		fs.filesystem_changed.disconnect(_def_update)
+	if dock.folder_color_changed.is_connected(update):
+		dock.folder_color_changed.disconnect(update)
+	if fs.filesystem_changed.is_connected(update):
+		fs.filesystem_changed.disconnect(update)
 	if fav_tree.item_collapsed.is_connected(_on_collap):
 		fav_tree.item_collapsed.disconnect(_on_collap)
 	if vp.focus_entered.is_connected(_on_wnd):
@@ -120,8 +88,6 @@ func _exit_tree() -> void:
 	_save_cfg()
 	_col_cache.clear()
 
-
-
 ## Tree callback
 func _on_collap(i : TreeItem) -> void:
 	var v : Variant = i.get_metadata(0)
@@ -130,123 +96,172 @@ func _on_collap(i : TreeItem) -> void:
 		if _col_cache.has(v):
 			_col_cache[v][1] = i.collapsed
 
-## Add recursive folders/files
-func _explorer(path : String, buffer : PackedStringArray) -> void:
-	var efs : EditorFileSystem = EditorInterface.get_resource_filesystem()
-	var fs : EditorFileSystemDirectory = efs.get_filesystem_path(path)
-	if fs == null:return
-	for x : int in fs.get_subdir_count():
-		var new_path : String = fs.get_subdir(x).get_path()
-		if !buffer.has(new_path):
-			buffer.append(new_path)
-			_explorer(new_path, buffer)
-	for x : int in fs.get_file_count():
-		var new_path : String = fs.get_file_path(x)
-		if !buffer.has(new_path):
-			buffer.append(new_path)
+func _map(from : TreeItem, to : TreeItem, only_colors : bool = false) -> void:
+	if from == null:return
+	_meta_map(from, to)
 
-func _parse_color(color : String) -> Color:
-	match color:
-		"red":
-			return Color(1.0, 0.271, 0.271, 1.0)
-		"orange":
-			return Color(1.0, 0.561, 0.271, 1.0)
-		"yellow":
-			return Color(1.0, 0.89, 0.271, 1.0)
-		"green":
-			return Color(0.502, 1.0, 0.271, 1.0)
-		"teal":
-			return Color(0.271, 1.0, 0.635, 1.0)
-		"blue":
-			return Color(0.271, 0.843, 1.0, 1.0)
-		"purple":
-			return Color(0.502, 0.271, 1.0, 1.0)
-		"pink":
-			return Color(1.0, 0.271, 0.588, 1.0)
-		"gray":
-			return Color(0.616, 0.616, 0.616, 1.0)
-	return Color.from_string(color, DEFAULT_COLOR)
+	var from_current : TreeItem = from.get_first_child()
+	while null != from_current:
+		var new_tree : TreeItem = _make(from_current, to)
+		_map(from_current, new_tree, only_colors)
+		from_current = from_current.get_next()
+
+func _meta_map(from : TreeItem, to : TreeItem) -> void:
+	if from == null:return
+	var meta_data : String = str(from.get_metadata(0))
+	to.set_metadata(0, meta_data)
+	to.set_icon(0, from.get_icon(0))
+	to.set_icon_modulate(0, from.get_icon_modulate(0))
+	#to.set_custom_color(0, from.get_custom_color(0))
+	if from.get_custom_bg_color(0) == Color.BLACK:
+		to.clear_custom_bg_color(0)
+	else:
+		to.set_custom_bg_color(0, from.get_custom_bg_color(0))
+	to.set_text(0, from.get_text(0))
+
+	if !_col_cache.has(meta_data):
+		_col_cache[meta_data] = [true, true]
+	_col_cache[meta_data][0] = true
+	to.collapsed = _col_cache[meta_data][1]
+
+func _make(from : TreeItem, to : TreeItem) -> TreeItem:
+	if from.get_metadata(0) == to.get_metadata(0):
+		return to
+
+	var child : TreeItem = to.get_first_child()
+	while null != child:
+		if from.get_metadata(0) == child.get_metadata(0):
+			return child
+		child = child.get_next()
+	var new_child : TreeItem = to.create_child()
+	_meta_map(from, new_child)
+	return new_child
+
+func _find(current_tree : Tree, to_find : Variant) -> TreeItem:
+
+	var itry : int = 0
+	var root : TreeItem = current_tree.get_root()
+	var res : TreeItem = null
+	var current : TreeItem = root.get_first_child()
+
+	while null != current:
+		var variant : Variant = current.get_metadata(0)
+		if variant is String:
+			if variant == "res://":
+				res = current
+				break
+		current = current.get_next()
+	if res:
+		current = res.get_first_child()
+		while null != current:
+			var variant : Variant = current.get_metadata(0)
+			if variant is String:
+				if variant == to_find:
+					return current
+				elif to_find.begins_with(variant):
+					itry += 1
+					if itry > MAX_TREE:
+						push_warning("[PLUGIN] Error, elements overflow!")
+						break
+					current = current.get_first_child()
+					continue
+			current = current.get_next()
+	return null
+
+func _explorer(dock_tree : Tree, current_tree : Tree, scoped : bool, only_colors: bool) -> void:
+	var itry : int = 0
+	var root : TreeItem = current_tree.get_root()
+	var fav : TreeItem = null
+	var res : TreeItem = null
+	var current : TreeItem = root.get_first_child()
+
+	while null != current:
+		var variant : Variant = current.get_metadata(0)
+		if variant is String:
+			if variant == "Favorites":
+				fav = current
+				if res and fav:break
+			elif variant == "res://":
+				res = current
+				if res and fav:break
+		current = current.get_next()
+	if fav and res:
+		_hook_item = fav
+		current = fav.get_first_child()
+
+		root = dock_tree.get_root()
+		if root == null:
+			root = dock_tree.create_item()
+			root.set_text(0, "res://")
+		if scoped:
+			_meta_map(fav, root)
+			root.collapsed = false
+			while null != current:
+				var variant : Variant = current.get_metadata(0)
+				if variant is String:
+					var res_current : TreeItem = res.get_first_child()
+					while null != res_current:
+						var sub_variant : Variant = res_current.get_metadata(0)
+						if sub_variant is String:
+							if sub_variant == variant:
+								var sub_root : TreeItem =_make(res_current, root)
+								_map(res_current, sub_root, only_colors)
+								break
+							if variant.begins_with(sub_variant):
+								itry += 1
+								if itry > MAX_TREE:
+									push_warning("[PLUGIN] Error, elements overflow!")
+									break
+								res_current = res_current.get_first_child()
+								continue
+						res_current = res_current.get_next()
+				current = current.get_next()
+		else:
+			_meta_map(res, root)
+			root.collapsed = false
+			while null != current:
+				var variant : Variant = current.get_metadata(0)
+				if variant is String:
+					var res_current : TreeItem = res.get_first_child()
+					var sub_root : TreeItem = root
+					while null != res_current:
+						var sub_variant : Variant = res_current.get_metadata(0)
+						if sub_variant is String:
+							if sub_variant == variant:
+								sub_root = _make(res_current, sub_root)
+								_map(res_current, sub_root, only_colors)
+								break
+							if variant.begins_with(sub_variant):
+								itry += 1
+								if itry > MAX_TREE:
+									push_warning("[PLUGIN] Error, elements overflow!")
+									break
+								sub_root = _make(res_current, sub_root)
+								res_current = res_current.get_first_child()
+								continue
+						res_current = res_current.get_next()
+				current = current.get_next()
+
 
 ## Refresh dock
-func _update(force : bool = false) -> void:
-	if !visible and !force:return
-	if !finish_update:return
-	finish_update = false
-	const FAV_FOLDER : String = "res://.godot/editor/favorites"
-	if FileAccess.file_exists(FAV_FOLDER):
-		var n_SHA256 : String = FileAccess.get_sha256(FAV_FOLDER)
-		if _SHA256 != n_SHA256 or force == true:
-			_SHA256 = n_SHA256
-			clear()
-			var buffer : PackedStringArray = []
-			var root : TreeItem = fav_tree.get_root()
-			if !tree.item_collapsed.is_connected(_on_collap):
-				tree.item_collapsed.connect(_on_collap)
-			if root != null and root.get_first_child() != null:
-				_c(root.get_first_child().get_first_child(), buffer)
-			if _filter_by_global_scope:
-				for b : String in buffer:
-					if !FileAccess.file_exists(b) and DirAccess.dir_exists_absolute(b):
-						_explorer(b, buffer)
-					if _filter_by_global_scope:
-						add_item(b)#, false)
-			else:
-				var tree_root : TreeItem = tree.get_root()
-				if tree_root == null:
-					tree_root = _create_root()
-				var data : Dictionary = ProjectSettings.get_setting("file_customization/folder_colors",{})
-				var base_color : Color =  DEFAULT_COLOR
-				for new_path : String in buffer:
-					if data.has(new_path):
-						base_color = _parse_color(data[new_path])
-					else:
-						base_color = DEFAULT_COLOR
-					#region root_item
-					var new_tree : TreeItem = tree_root.create_child()
-					var parsed_path : String = new_path.trim_suffix("/")
-					var fname : String = parsed_path.get_file()
-					new_tree.set_text(0, fname)
-					new_tree.set_metadata(0, parsed_path)
-					new_tree.set_icon(0, _get_icon(parsed_path))
-
-					base_color.a = DEFAULT_COLOR.a
-					if base_color != DEFAULT_COLOR:
-						base_color.a = 0.13
-						new_tree.set_custom_bg_color(0, base_color)
-					if _col_cache.has(parsed_path):
-						new_tree.collapsed = _col_cache[parsed_path][1]
-					else:
-						_col_cache[parsed_path] = [true, true]
-						new_tree.collapsed = true
-					_col_cache[parsed_path][0] = true
-					var current_color : Color = base_color
-					if data.has(new_path):
-						current_color = _parse_color(data[new_path])
-						if current_color !=  DEFAULT_COLOR:
-							var new_color : Color = current_color
-							current_color = new_color
-							new_color.a = 1.0
-							new_tree.set_icon_modulate(0, new_color)
-					else:
-						var default : Color = base_color
-						default.a = 1.0
-						new_tree.set_icon_modulate(0, default)
-					#endregion
-					add_item_scoped(parsed_path, new_tree, data, current_color)
-			for x : String in _col_cache.keys():
-				if _col_cache[x][0] == false:
-					_col_cache.erase(x)
-	set_deferred(&"finish_update", true)
+func _update() -> void:
+	clear()
+	if !tree.item_collapsed.is_connected(_on_collap):
+		tree.item_collapsed.connect(_on_collap)
+	_explorer(tree, fav_tree, _filter_by_global_scope, false)
+	for x : String in _col_cache.keys():
+		if _col_cache[x][0] == false:
+			_col_cache.erase(x)
 
 #Update use physic process!
 func _on_visibility_changed() -> void:
 	if visible:
 		var vp : Viewport = get_tree().root
 		set_physics_process(vp != null and vp.has_focus())
-		_update(true)
+		_update()
 
-func _def_update() -> void:
-	_update.call_deferred(true)
+func update() -> void:
+	_require_update = true
 
 func _get_popup_commands(path : String = "") -> Popup:
 	var fs : FileSystemDock = EditorInterface.get_file_system_dock()
@@ -298,6 +313,7 @@ func _rmb_menu_init() -> void:
 ## RMB Tree command
 func _tree_item_mouse_selected(mouse_position: Vector2i, mouse_button_index: int) -> void:
 	if mouse_button_index == 2:
+		#TODO: RMB
 		return
 		var item : TreeItem = tree.get_selected()
 		if item == null:return
@@ -316,7 +332,7 @@ func _tree_item_mouse_selected(mouse_position: Vector2i, mouse_button_index: int
 
 func _on_change_filter() -> void:
 	_filter_by_global_scope = !_filter_by_global_scope
-	_update(true)
+	_update()
 	_update_gui()
 
 func _update_gui() -> void:
@@ -370,27 +386,13 @@ func _item_mouse_selected(mouse_position: Vector2, mouse_button_index: int) -> v
 		mouse_position = vp.get_mouse_position()
 
 	var it : TreeItem = tree.get_selected()
-	var root : TreeItem = fav_tree.get_root()
-	var path : String = str(it.get_metadata(0)).trim_prefix("res://")
+	var path : String = it.get_metadata(0)
 
-	var current : String = "res://"
-
-	var tree_item : TreeItem = root
-	for p : String in path.split("/"):
-		current = current.path_join(p)
-		var next : TreeItem = tree_item.get_first_child()
-		while next != null:
-			var st : String = next.get_metadata(0)
-			if st == current:
-				break
-			next = next.get_next()
-		if next:
-			tree_item = next
-			continue
-
+	var tree_item : TreeItem = _find(fav_tree, path)
 	if tree_item:
 		fav_tree.set_selected(tree_item, 0)
 	else:
+		push_warning("Can not find! ", path)
 		return
 
 	fav_tree.item_mouse_selected.emit(mouse_position, mouse_button_index)
@@ -416,8 +418,11 @@ func _reconnect(a : Tree) -> void:
 		a.item_icon_double_clicked, a.item_mouse_selected, a.item_selected,
 		a.multi_selected, a.nothing_selected
 		]:
+		#TODO : RMB
 		var _name : StringName = _signal.get_name()
-		a.connect(_name, Callable(self, str("_",_name)))
+		var method : String = str("_",_name)
+		if has_method(method):
+			a.connect(_name, Callable(self, method))
 		#for cn : Dictionary in _signal.get_connections():
 			#var callable : Callable = cn["callable"]
 			#if !callable.is_valid():continue
@@ -445,7 +450,6 @@ func _save_cfg() -> void:
 	cfg.get_value("cfg", "filter", _filter_by_global_scope)
 	cfg.save("user://editor/favorite_dock.cfg")
 	cfg = null
-
 
 func _ready() -> void:
 	set_physics_process(false)
@@ -480,7 +484,7 @@ func _ready() -> void:
 
 	#Refresh button
 	$TittleBox/Filter.pressed.connect(_on_change_filter)
-	$TittleBox/Refresh.pressed.connect(_update.bind(true))
+	$TittleBox/Refresh.pressed.connect(_update)
 
 	_update.call_deferred()
 
@@ -492,8 +496,8 @@ func _ready() -> void:
 	dock.file_removed.connect(_remove_callback)
 	dock.folder_moved.connect(_moved_callback)
 	dock.folder_removed.connect(_remove_callback)
-	dock.folder_color_changed.connect(_def_update)
-	fs.filesystem_changed.connect(_def_update)
+	dock.folder_color_changed.connect(update)
+	fs.filesystem_changed.connect(update)
 
 	var vp : Viewport = Engine.get_main_loop().root
 	vp.focus_entered.connect(_on_wnd)
@@ -507,170 +511,12 @@ func _moved_callback(a : String, b : String ) -> void:
 		if _col_cache.has(a):
 			_col_cache[b] = _col_cache[a]
 			_col_cache.erase(a)
-	_def_update()
+	update()
 
 func _remove_callback(path : String) -> void:
 	if _col_cache.has(path):
 		_col_cache.erase(path)
-	_def_update()
-
-## Get current user config data path
-func _get_user_path() -> String:
-	var save_path : String = (get_script() as Script).resource_path
-	if save_path.is_empty():
-		save_path = "favfolder"
-	else:
-		save_path = save_path.get_slice("/", min(save_path.get_slice_count("/"),3))
-	return "user://editor/{0}.cfg".format([save_path])
-
-func _create_root() -> TreeItem:
-	var rp : String = "res://"
-	var base_gui : Control = EditorInterface.get_base_control()
-	var root : TreeItem = null
-	tree.theme = base_gui.theme
-	root = tree.create_item(root)
-	if _filter_by_global_scope:
-		root.set_text(0, rp)
-		root.set_metadata(0, rp)
-		root.set_icon(0, _get_icon(""))
-		root.set_icon_modulate(0, DEFAULT_COLOR)
-	else:
-		var fav : TreeItem = fav_tree.get_root().get_first_child()
-		if fav:
-			var dicn :  Texture2D = base_gui.get_theme_icon("", "EditorIcons")
-			var ficn :  Texture2D = base_gui.get_theme_icon("Favorites", "EditorIcons")
-			var txt : String = fav.get_text(0)
-			root.set_text(0, txt)
-			root.set_metadata(0, "")
-			if dicn == ficn:
-				base_gui.get_theme_icon("Folder", "EditorIcons")
-				root.set_icon_modulate(0,  DEFAULT_COLOR)
-			root.set_icon(0, ficn)
-	return root
-
-## Make tree by item
-func add_item(path : String) -> void: #, save : bool = true) -> void:
-	if !path.begins_with("res://") or path == "res://":
-		push_error("Trying add wrong path/item !")
-		return
-
-	path = path.trim_suffix("/")
-
-	var ticon : Texture = _get_icon(path)
-	var root : TreeItem = tree.get_root()
-
-	if root == null:
-		root = _create_root()
-
-	var tmp : TreeItem = root.get_first_child()
-	var tmp_path : String = "res://"
-	var base_color : Color = DEFAULT_COLOR
-
-	var data : Dictionary = ProjectSettings.get_setting("file_customization/folder_colors")
-
-	var custom : bool = false
-
-	if _col_cache.has(tmp_path):
-		root.collapsed = _col_cache[tmp_path][1]
-	else:
-		_col_cache[tmp_path] = [true, false]
-		root.collapsed = false
-
-	for x : String in path.trim_prefix("res://").split("/", false, 0):
-		tmp_path = tmp_path.path_join(x)
-		if data.has(tmp_path.path_join("/")):
-			base_color = _parse_color(data[tmp_path.path_join("/")])
-			base_color.a = 0.13
-			custom = true
-		else:
-			if !custom:
-				base_color.a = 0.0
-			else:
-				base_color.a = 0.1
-		while tmp != null:
-			if tmp.get_text(0) == x:
-				break
-			tmp = tmp.get_next()
-		if tmp == null:
-			tmp = root.create_child()
-			tmp.set_text(0, x)
-			tmp.set_icon(0, _get_icon(tmp_path))
-			if tmp_path.get_extension() == "" and !tmp_path.ends_with("."):
-				tmp.set_icon_modulate(0,  DEFAULT_COLOR)
-			tmp.set_custom_bg_color(0, base_color)
-			tmp.set_metadata(0, tmp_path)
-
-			if _col_cache.has(tmp_path):
-				tmp.collapsed = _col_cache[tmp_path][1]
-			else:
-				_col_cache[tmp_path] = [true, true]
-				tmp.collapsed = true
-			_col_cache[tmp_path][0] = true
-			if !FileAccess.file_exists(tmp_path):
-				var icon_color : Color = base_color
-				icon_color.a = 1.0
-				tmp.set_icon_modulate(0, icon_color)
-			root = tmp
-		else:
-			root = tmp
-			tmp = tmp.get_first_child()
-
-# Add recursive folders/files
-func add_item_scoped(path : String, tree : TreeItem, data : Dictionary, base_color : Color =  DEFAULT_COLOR) -> void:
-	var efs : EditorFileSystem = EditorInterface.get_resource_filesystem()
-	var fs : EditorFileSystemDirectory = efs.get_filesystem_path(path)
-	if !fs:return
-	if base_color != DEFAULT_COLOR:
-		base_color.a = 0.1
-	for x : int in fs.get_subdir_count():
-		var new_path : String = fs.get_subdir(x).get_path()
-		var new_tree : TreeItem = tree.create_child()
-		var parsed_path : String = new_path.trim_suffix("/")
-		var fname : String = parsed_path.get_file()
-		new_tree.set_text(0, fname)
-		new_tree.set_metadata(0, parsed_path)
-		new_tree.set_icon(0, _get_icon(parsed_path))
-
-		base_color.a = DEFAULT_COLOR.a
-		if base_color != DEFAULT_COLOR:
-			base_color.a = 0.1
-			new_tree.set_custom_bg_color(0, base_color)
-		if _col_cache.has(parsed_path):
-			new_tree.collapsed = _col_cache[parsed_path][1]
-		else:
-			_col_cache[parsed_path] = [true, true]
-			new_tree.collapsed = true
-		_col_cache[parsed_path][0] = true
-		var current_color : Color = base_color
-		if data.has(new_path):
-			current_color = _parse_color(data[new_path])
-			if current_color !=  DEFAULT_COLOR:
-				var new_color : Color = current_color
-				new_color.a = 1.0
-				new_tree.set_icon_modulate(0, new_color)
-				new_color.a = 0.13
-				new_tree.set_custom_bg_color(0, new_color)
-		else:
-			var b : Color = base_color
-			b.a = 1.0
-			new_tree.set_icon_modulate(0, b)
-		current_color.a = max(min(current_color.a, 0.25), 0.1)
-		add_item_scoped(parsed_path, new_tree, data, current_color)
-	for x : int in fs.get_file_count():
-		var current_color : Color = base_color
-		var new_path : String = fs.get_file_path(x)
-		var new_tree : TreeItem = tree.create_child()
-		var fname : String = new_path.trim_suffix("/").get_file()
-		new_tree.set_text(0, fname)
-		new_tree.set_metadata(0, new_path)
-		new_tree.set_icon(0, _get_icon(new_path))
-		if data.has(new_path):
-			current_color = _parse_color(data[new_path])
-		else:
-			current_color = base_color
-		if current_color != DEFAULT_COLOR:
-			current_color.a = 0.1
-			new_tree.set_custom_bg_color(0, current_color)
+	update()
 
 #region interactions
 ## Double click interaction
@@ -702,10 +548,8 @@ func _physics_process(_delta: float) -> void:
 	if !visible:
 		set_physics_process(false)
 		return
-	var n_SHA256 : String = FileAccess.get_sha256(FAV_FOLDER)
-	if _SHA256 != n_SHA256:
-		var fs : EditorFileSystem = EditorInterface.get_resource_filesystem()
-		if !fs or fs.is_scanning(): return
+	if _require_update or !is_instance_valid(_hook_item):
+		_require_update = false
 		for k : Variant in _col_cache.keys():
 			_col_cache[k][0] = false
-		_update(true)
+		_update()
