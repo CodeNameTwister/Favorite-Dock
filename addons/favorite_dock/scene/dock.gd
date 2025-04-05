@@ -478,7 +478,6 @@ func _ready() -> void:
 
 	tree.allow_reselect = true
 	tree.allow_rmb_select = true
-	tree.select_mode = Tree.SELECT_MULTI
 	tree.item_mouse_selected.connect(_tree_item_mouse_selected)
 	tree.item_activated.connect(_select)
 	tree.select_mode = Tree.SELECT_MULTI
