@@ -384,17 +384,27 @@ func _item_mouse_selected(mouse_position: Vector2, mouse_button_index: int) -> v
 	var vp : Viewport = get_viewport()
 	if vp:
 		mouse_position = vp.get_mouse_position()
+	var it : TreeItem = tree.get_next_selected(null)
 
-	var it : TreeItem = tree.get_selected()
-	var path : String = it.get_metadata(0)
+	if it == null: return
 
-	var tree_item : TreeItem = _find(fav_tree, path)
-	if tree_item:
-		fav_tree.set_selected(tree_item, 0)
-	else:
-		push_warning("Can not find! ", path)
-		return
+	#var multi_select : bool = tree.get_next_selected(it) != null
 
+	fav_tree.deselect_all()
+	while null != it:
+		var path : String = it.get_metadata(0)
+		var tree_item : TreeItem = _find(fav_tree, path)
+		if tree_item:
+			tree_item.select(0)
+		else:
+			push_warning("Can not find! ", path)
+			_require_update = true
+			return
+		it = tree.get_next_selected(it)
+
+	#if multi_select:
+		#fav_tree.item_mouse_selected.emit(mouse_position, mouse_button_index)
+	#else:
 	fav_tree.item_mouse_selected.emit(mouse_position, mouse_button_index)
 	var pops : Array[Popup] = _get_pops()
 	for p : Popup in pops:
@@ -471,6 +481,7 @@ func _ready() -> void:
 	tree.select_mode = Tree.SELECT_MULTI
 	tree.item_mouse_selected.connect(_tree_item_mouse_selected)
 	tree.item_activated.connect(_select)
+	tree.select_mode = Tree.SELECT_MULTI
 
 	_reconnect(tree)
 
