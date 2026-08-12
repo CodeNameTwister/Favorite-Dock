@@ -32,7 +32,7 @@ func _select() -> void:
 			EditorInterface.select_file(path)
 			_edit_path(path)
 		elif DirAccess.dir_exists_absolute(path):
-			EditorInterface.select_file(path)
+			_scroll_to_filesystem_folder(path)
 		else:
 			if _dbg_path == path:
 				push_warning("Error on selection: ", path, " > not exist file/folder")
@@ -167,6 +167,28 @@ func _find(current_tree : Tree, to_find : Variant) -> TreeItem:
 					continue
 			current = current.get_next()
 	return null
+
+func _scroll_to_filesystem_folder(path : String) -> void:
+	var target : TreeItem = _find(fav_tree, path)
+	if target == null:
+		target = _find(fav_tree, path.trim_suffix("/") + "/")
+	if target == null:
+		push_warning("Can not find folder in FileSystem dock: ", path)
+		return
+
+	fav_tree.deselect_all()
+	target.select(0)
+
+	# A hidden item cannot be scrolled to without unfolding its ancestors.
+	# Scroll to the nearest visible ancestor instead, preserving every fold state.
+	var scroll_target : TreeItem = target
+	var parent : TreeItem = target.get_parent()
+	while parent != null:
+		if parent.collapsed:
+			scroll_target = parent
+		parent = parent.get_parent()
+
+	fav_tree.scroll_to_item(scroll_target, true)
 
 func _explorer(dock_tree : Tree, current_tree : Tree, scoped : bool, only_colors: bool) -> void:
 	var itry : int = 0
@@ -368,9 +390,6 @@ func _empty_clicked(click_position: Vector2, mouse_button_index: int) -> void:
 		click_position = vp.get_mouse_position()
 	fav_tree.empty_clicked.emit(click_position, mouse_button_index)
 
-func _item_activated() -> void:
-	fav_tree.item_activated.emit()
-
 func _item_collapsed(item: TreeItem) -> void:
 	fav_tree.item_collapsed.emit(item)
 
@@ -424,7 +443,7 @@ func _reconnect(a : Tree) -> void:
 	for _signal : Signal in [
 		a.button_clicked, a.cell_selected, a.check_propagated_to_item,
 		a.column_title_clicked, a.custom_item_clicked, a.custom_popup_edited,
-		a.empty_clicked, a.item_activated, a.item_collapsed, a.item_edited,
+		a.empty_clicked, a.item_collapsed, a.item_edited,
 		a.item_icon_double_clicked, a.item_mouse_selected, a.item_selected,
 		a.multi_selected, a.nothing_selected
 		]:
