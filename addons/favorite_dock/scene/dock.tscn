@@ -1,25 +1,25 @@
-[gd_scene load_steps=7 format=3 uid="uid://dsmdx6w7j5au2"]
+[gd_scene format=3 uid="uid://dsmdx6w7j5au2"]
 
 [ext_resource type="Script" uid="uid://bem746yrt8r5v" path="res://addons/favorite_dock/scene/dock.gd" id="1_oeqba"]
-[ext_resource type="Texture2D" uid="uid://d1urqpptkfwbq" path="res://addons/favorite_dock/scene/refresh.png" id="2_cotbt"]
 [ext_resource type="Texture2D" uid="uid://c7p8wjx35bmk5" path="res://addons/favorite_dock/scene/filter.svg" id="2_sjsly"]
+[ext_resource type="Texture2D" uid="uid://cinvpeeyhv4i1" path="res://addons/favorite_dock/scene/refresh.svg" id="3_s81up"]
+[ext_resource type="Script" uid="uid://ixr1mtpvabja" path="res://addons/favorite_dock/scene/tree.gd" id="4_s81up"]
 
-[sub_resource type="Image" id="Image_sjsly"]
-data = {
-"data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 224, 224, 40, 229, 229, 229, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 225, 225, 225, 183, 224, 224, 224, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 225, 225, 225, 75, 224, 224, 224, 255, 224, 224, 224, 255, 227, 227, 227, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 230, 230, 230, 10, 224, 224, 224, 65, 225, 225, 225, 125, 224, 224, 224, 226, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 225, 225, 225, 225, 125, 224, 224, 224, 65, 230, 230, 230, 10, 0, 0, 0, 0, 230, 230, 230, 10, 224, 224, 224, 210, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 209, 230, 230, 230, 10, 0, 0, 0, 0, 227, 227, 227, 27, 225, 225, 225, 223, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 221, 226, 226, 226, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 225, 225, 225, 34, 224, 224, 224, 240, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 239, 224, 224, 224, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 224, 224, 227, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 255, 224, 224, 224, 229, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 224, 224, 246, 224, 224, 224, 255, 224, 224, 224, 236, 224, 224, 224, 236, 224, 224, 224, 255, 224, 224, 224, 250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 230, 230, 230, 10, 224, 224, 224, 230, 224, 224, 224, 115, 234, 234, 234, 12, 232, 232, 232, 11, 224, 224, 224, 112, 224, 224, 224, 226, 224, 224, 224, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 4, 255, 255, 255, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 5, 255, 255, 255, 4, 0, 0, 0, 0, 0, 0, 0, 0),
-"format": "RGBA8",
-"height": 12,
-"mipmaps": false,
-"width": 12
+[sub_resource type="DPITexture" id="DPITexture_s81up"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><path fill=\"#e0e0e0\" d=\"M8 1.7 5.626 5.797 1 6.895l3.236 3.408-.359 4.673 4.14-1.977 4.157 1.942-.396-4.653L15 6.895l-4.626-1.098z\"/></svg>
+"
+base_scale = 0.75
+saturation = 2.0
+color_map = {
+Color(1, 0.37254903, 0.37254903, 1): Color(1, 0.47, 0.42, 1),
+Color(0.37254903, 1, 0.5921569, 1): Color(0.45, 0.95, 0.5, 1),
+Color(1, 0.8666667, 0.39607844, 1): Color(0.83, 0.78, 0.62, 1)
 }
-
-[sub_resource type="ImageTexture" id="ImageTexture_s81up"]
-image = SubResource("Image_sjsly")
 
 [sub_resource type="LabelSettings" id="LabelSettings_oeqba"]
 font_size = 12
 
-[node name="Favorites" type="VBoxContainer" node_paths=PackedStringArray("tree")]
+[node name="Favorites" type="VBoxContainer" unique_id=118988090 node_paths=PackedStringArray("tree")]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -28,19 +28,19 @@ grow_vertical = 2
 script = ExtResource("1_oeqba")
 tree = NodePath("SC/Tree")
 
-[node name="TittleBox" type="HBoxContainer" parent="."]
+[node name="TittleBox" type="HBoxContainer" parent="." unique_id=1678669626]
 layout_mode = 2
 
-[node name="FavText" type="TextureRect" parent="TittleBox"]
+[node name="FavText" type="TextureRect" parent="TittleBox" unique_id=290074848]
 custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 size_flags_horizontal = 10
 size_flags_vertical = 4
-texture = SubResource("ImageTexture_s81up")
+texture = SubResource("DPITexture_s81up")
 expand_mode = 4
 stretch_mode = 4
 
-[node name="Label" type="Label" parent="TittleBox"]
+[node name="Label" type="Label" parent="TittleBox" unique_id=766872346]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 size_flags_horizontal = 0
@@ -50,7 +50,7 @@ label_settings = SubResource("LabelSettings_oeqba")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Filter" type="Button" parent="TittleBox"]
+[node name="Filter" type="Button" parent="TittleBox" unique_id=879983073]
 custom_minimum_size = Vector2(24, 20)
 layout_mode = 2
 size_flags_horizontal = 10
@@ -58,23 +58,24 @@ icon = ExtResource("2_sjsly")
 icon_alignment = 1
 expand_icon = true
 
-[node name="Refresh" type="Button" parent="TittleBox"]
+[node name="Refresh" type="Button" parent="TittleBox" unique_id=882818485]
 custom_minimum_size = Vector2(24, 20)
 layout_mode = 2
 size_flags_horizontal = 8
 tooltip_text = "Update"
-icon = ExtResource("2_cotbt")
+icon = ExtResource("3_s81up")
 icon_alignment = 1
 expand_icon = true
 
-[node name="SC" type="ScrollContainer" parent="."]
+[node name="SC" type="ScrollContainer" parent="." unique_id=807605500]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Tree" type="Tree" parent="SC"]
+[node name="Tree" type="Tree" parent="SC" unique_id=1388147307]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 allow_reselect = true
 allow_rmb_select = true
 select_mode = 2
+script = ExtResource("4_s81up")
