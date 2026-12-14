@@ -54,6 +54,7 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(24, 20)
 layout_mode = 2
 size_flags_horizontal = 10
+tooltip_text = "Show/Hide full tree hierarchy"
 icon = ExtResource("2_sjsly")
 icon_alignment = 1
 expand_icon = true
